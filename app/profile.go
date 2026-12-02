@@ -2,6 +2,8 @@ package app
 
 import (
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/feedback"
+	"github.com/lobehub/lobe-mygo/pkg/layout"
 )
 
 // profile is the foot of the sidebar: who is signed in, their membership
@@ -46,11 +48,9 @@ func (a *App) profile(c *ui.Context, t *ui.Theme, p *palette) {
 						ui.Spacer(c)
 						figure(c, itoa(int(frac*100+0.5))+"%").FontSize(12).FontWeight(600)
 					})
-					ui.Box(c).Height(4).Radius(2).Background(p.Control).Clip().Children(func() {
-						ui.Box(c).Height(4).Radius(2).Background(quotaColor(t, frac)).WidthPercent(min(frac, 1) * 100)
-					})
+					feedback.Progress(c, frac*100, feedback.ProgressProps{Color: quotaColor(t, frac)}).Label("网盘空间")
 				})
-				ui.Divider(c).Margin(2, 4)
+				layout.Divider(c, layout.DividerProps{}).Margin(2, 4)
 			}
 			item := ui.ButtonBase(c).Label("退出登录").Height(28).PaddingX(8).Radius(6).Gap(8).Justify(ui.Start).
 				AlignItems(ui.Center).TextColor(t.Danger)

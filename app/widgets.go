@@ -5,38 +5,21 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/action"
+	"github.com/lobehub/lobe-mygo/pkg/display"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
-// iconButton is a quiet round button showing an icon, named for assistive
-// technology and its tip: a gray disc shows under it as the pointer rests.
-func iconButton(c *ui.Context, t *ui.Theme, p *palette, ic, label string) ui.Element {
-	b := ui.ButtonBase(c).Label(label).Tooltip(label).Size(28, 28).Radius(14).Center().TextColor(t.TextMuted)
-	if b.IsDisabled() {
-		b.Opacity(0.35)
-	} else if b.Pressed() {
-		b.Background(t.SurfacePressed).TextColor(t.Text)
-	} else if b.Hovered() {
-		b.Background(p.Hover).TextColor(t.Text)
-	}
-	b.Children(func() { ui.Icon(c, icon(ic)).FontSize(15) })
-	return b
+// iconButton is a quiet, labeled action for compact toolbars.
+func iconButton(c *ui.Context, _ *ui.Theme, _ *palette, ic, label string) ui.Element {
+	return action.ActionIcon(c, icon(ic), action.ActionIconProps{BlockSize: 28, GlyphSize: 15, Title: label})
 }
 
-// toolButton is a round button of the title bar, on a gray disc as
-// Pulse's.
-func toolButton(c *ui.Context, t *ui.Theme, p *palette, ic, label string) ui.Element {
-	b := ui.ButtonBase(c).Label(label).Tooltip(label).Size(28, 28).Radius(14).Center().TextColor(t.Text)
-	bg := p.Control
-	if b.IsDisabled() {
-		b.Opacity(0.4)
-	} else if b.Pressed() {
-		bg = t.SurfacePressed
-	} else if b.Hovered() {
-		bg = t.SurfaceHover
-	}
-	b.Background(b.AnimateColor("bg", bg, motionHover))
-	b.Children(func() { ui.Icon(c, icon(ic)).FontSize(14) })
-	return b
+// toolButton gives toolbar actions a visible outline.
+func toolButton(c *ui.Context, _ *ui.Theme, _ *palette, ic, label string) ui.Element {
+	return action.ActionIcon(c, icon(ic), action.ActionIconProps{
+		Variant: action.ActionIconOutlined, BlockSize: 28, GlyphSize: 14, Title: label,
+	})
 }
 
 // pill is a push button with an optional icon and a label: the main action
@@ -45,32 +28,16 @@ func pill(c *ui.Context, t *ui.Theme, p *palette, ic, label string, primary bool
 	return pillOf(c, t, p, ic, label, primary, false)
 }
 
-// pillOf is pill, but folded to a round button of just its icon, as a
-// title bar's tools fold when it is narrow.
-func pillOf(c *ui.Context, t *ui.Theme, p *palette, ic, label string, primary, folded bool) ui.Element {
-	b := ui.ButtonBase(c).Label(label).Height(28).PaddingX(12).Radius(7).Gap(5).AlignItems(ui.Center)
-	if folded {
-		b.Width(28).PaddingX(0).Radius(14).Center().Tooltip(label)
-	}
+// pillOf lets a toolbar action fold to its icon when the window is narrow.
+func pillOf(c *ui.Context, _ *ui.Theme, _ *palette, ic, label string, primary, folded bool) ui.Element {
+	variant := action.Default
 	if primary {
-		bg := t.Accent
-		if b.Pressed() {
-			bg = t.AccentPressed
-		} else if b.Hovered() {
-			bg = t.AccentHover
-		}
-		b.Background(b.AnimateColor("bg", bg, motionHover)).TextColor(t.AccentText)
-	} else {
-		bg := p.Control
-		if b.Pressed() {
-			bg = t.SurfacePressed
-		} else if b.Hovered() {
-			bg = t.SurfaceHover
-		}
-		b.Background(b.AnimateColor("bg", bg, motionHover))
+		variant = action.Primary
 	}
-	if b.IsDisabled() {
-		b.Opacity(0.45)
+	b := action.StyleButton(c, ui.ButtonBase(c).Label(label), "", action.ButtonProps{Variant: variant}).
+		Height(28).PaddingX(10).AlignItems(ui.Center)
+	if folded {
+		b.Width(28).PaddingX(0).Center().Tooltip(label)
 	}
 	b.Children(func() {
 		if ic != "" {
@@ -132,8 +99,7 @@ func chip(c *ui.Context, label string, color ui.Color) ui.Element {
 		Background(color.Alpha(0.14)).TextColor(color).SingleLine()
 }
 
-// segmented is a capsule of labels, the chosen one raised on a white thumb
-// that glides to it, as the segmented controls of macOS.
+// segmented is a set of choices with a sliding selection indicator.
 func segmented(c *ui.Context, t *ui.Theme, p *palette, chosen *int, labels ...string) ui.Element {
 	return segmentedOf(c, t, p, chosen, len(labels), func(i int, s ui.Element) {
 		s.Label(labels[i]).PaddingX(12)
@@ -144,8 +110,7 @@ func segmented(c *ui.Context, t *ui.Theme, p *palette, chosen *int, labels ...st
 	})
 }
 
-// choice is a segmented capsule of labels, folded into a pop-up button
-// when compact, as Pulse's toolbars fold theirs in a narrow window.
+// choice folds a set of labels into a pop-up when the toolbar is narrow.
 func choice(c *ui.Context, t *ui.Theme, p *palette, chosen *int, compact bool, labels ...string) ui.Element {
 	if compact {
 		return popUp(c, t, p, chosen, labels, nil)
@@ -153,25 +118,17 @@ func choice(c *ui.Context, t *ui.Theme, p *palette, chosen *int, compact bool, l
 	return segmented(c, t, p, chosen, labels...)
 }
 
-// popUp is a pop-up button of choices, as AppKit's: the one chosen, its
-// icon when icons are given, else its label, over stacked chevrons,
-// opening a menu of them all with the chosen one checked.
-func popUp(c *ui.Context, t *ui.Theme, p *palette, chosen *int, labels, icons []string) ui.Element {
-	b := ui.ButtonBase(c).Label(labels[*chosen]).Height(28).PaddingStart(10).PaddingEnd(7).Radius(14).Gap(4).AlignItems(ui.Center).Shrink(0)
-	bg := p.Control
-	if b.Pressed() {
-		bg = t.SurfacePressed
-	} else if b.Hovered() {
-		bg = t.SurfaceHover
-	}
-	b.Background(b.AnimateColor("bg", bg, motionHover))
+// popUp shows the current choice and opens the menu of available options.
+func popUp(c *ui.Context, t *ui.Theme, _ *palette, chosen *int, labels, icons []string) ui.Element {
+	b := action.StyleButton(c, ui.ButtonBase(c).Label(labels[*chosen]), "", action.ButtonProps{Size: theme.Small}).
+		Height(28).Gap(5).AlignItems(ui.Center).Shrink(0)
 	b.Children(func() {
 		if icons != nil {
 			ui.Icon(c, icon(icons[*chosen])).FontSize(14)
 		} else {
 			ui.Text(c, labels[*chosen]).FontSize(12).FontWeight(500).SingleLine().FontFeatures("tnum")
 		}
-		ui.Icon(c, icon("chevrons-up-down")).FontSize(11).TextColor(t.TextMuted)
+		ui.Icon(c, icon("chevron-down")).FontSize(11).TextColor(t.TextMuted)
 	})
 	menuButton(b, func(m *ui.Menu) {
 		for i, l := range labels {
@@ -183,19 +140,19 @@ func popUp(c *ui.Context, t *ui.Theme, p *palette, chosen *int, labels, icons []
 	return b
 }
 
-// segmentedOf is a segmented capsule whose segments build sets up.
+// segmentedOf builds a segmented control with custom labels or icons.
 func segmentedOf(c *ui.Context, t *ui.Theme, p *palette, chosen *int, n int, build func(i int, s ui.Element)) ui.Element {
 	seg := ui.SegmentedBase(c, chosen, n)
-	seg.Track.Height(28).Padding(2).Radius(14).Background(p.Control)
+	seg.Track.Height(28).Padding(2).Radius(6).Background(p.Control).Border(1, p.Hairline)
 	x := seg.Track.AnimateTo("thumb", float32(*chosen), motionPanel)
 	thumb, shadow, dark := p.Raised, p.Shadow, t.Dark
 	seg.Track.Draw(func(pt *ui.Painter, r ui.Rect) {
 		w := (r.W - 4) / float32(n)
 		at := ui.Rect{X: r.X + 2 + x*w, Y: r.Y + 2, W: w, H: r.H - 4}
 		if !dark {
-			pt.Shadow(at, 12, 0, 1, 3, 0, shadow)
+			pt.Shadow(at, 4, 0, 1, 3, 0, shadow)
 		}
-		pt.Fill(at, thumb, 12)
+		pt.Fill(at, thumb, 4)
 	})
 	seg.Track.Children(func() {
 		for i := range n {
@@ -215,7 +172,7 @@ func segmentedOf(c *ui.Context, t *ui.Theme, p *palette, chosen *int, n int, bui
 // of what the page holds.
 func pageTitle(c *ui.Context, t *ui.Theme, title, subtitle string) {
 	ui.Column(c).Shrink(1).Gap(1).Children(func() {
-		ui.Text(c, title).FontSize(14).FontWeight(700).SingleLine()
+		ui.Text(c, title).FontSize(17).FontWeight(650).SingleLine()
 		if subtitle != "" {
 			ui.Text(c, subtitle).FontSize(11).TextColor(t.TextMuted).SingleLine().FontFeatures("tnum")
 		}
@@ -234,27 +191,23 @@ func stripe(r ui.Element, p *palette, i int) ui.Element {
 	return r
 }
 
-// group is a rounded gray panel on the content, holding a summary or a
-// set of rows.
+// group is a raised surface holding a summary or a set of rows.
 func group(c *ui.Context, p *palette) ui.Element {
-	return ui.Column(c).Radius(12).Background(p.Group)
+	return ui.Column(c).Radius(8).Background(p.Group).Border(1, p.Hairline)
 }
 
 // emptyState is a centered message with an icon, as for an empty folder.
 func emptyState(c *ui.Context, t *ui.Theme, p *palette, ic, title, detail string, action func()) {
-	ui.Column(c).Grow(1).Center().Gap(6).Padding(40).Transition(popIn).Children(func() {
-		ui.Box(c).Size(52, 52).Radius(14).Center().Background(p.Group).Margin(0, 0, 8).Children(func() {
-			ui.Icon(c, icon(ic)).FontSize(24).TextColor(p.Faint)
-		})
-		ui.Text(c, title).FontSize(15).FontWeight(600)
-		if detail != "" {
-			ui.Text(c, detail).TextColor(t.TextMuted).TextAlign(ui.Center).MaxWidth(360)
-		}
-		if action != nil {
-			if pill(c, t, p, "refresh-cw", "重试", false).Margin(10, 0, 0).Clicked() {
+	var retry func()
+	if action != nil {
+		retry = func() {
+			if pill(c, t, p, "refresh-cw", "重试", false).Clicked() {
 				action()
 			}
 		}
+	}
+	ui.Column(c).Grow(1).Center().Padding(24).Transition(popIn).Children(func() {
+		display.Empty(c, display.EmptyProps{Icon: icon(ic), Title: title, Description: detail, Action: retry})
 	})
 }
 

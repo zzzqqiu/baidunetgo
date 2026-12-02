@@ -5,6 +5,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	lobechoice "github.com/lobehub/lobe-mygo/pkg/choice"
+	"github.com/lobehub/lobe-mygo/pkg/lucide"
 
 	"github.com/pengstem/baidunetgo/internal/player"
 )
@@ -20,10 +22,14 @@ func version() string {
 
 // applySettings saves the settings and lets what runs follow them.
 func (a *App) applySettings() {
+	a.saveSettings()
+	a.useSettings()
+}
+
+func (a *App) saveSettings() {
 	if err := a.settings.save(); err != nil {
 		a.toast("无法保存设置："+err.Error(), "error")
 	}
-	a.useSettings()
 }
 
 // useSettings lets what runs follow the settings.
@@ -47,12 +53,15 @@ func (a *App) useSettings() {
 func (a *App) settingsPage(c *ui.Context, t *ui.Theme, p *palette) {
 	s := &a.settings
 	ui.Scroll(c).Grow(1).Padding(12, 24, 40).Children(func() {
-		ui.Column(c).FillWidth().MaxWidth(600).Margin(0, ui.Auto).Gap(24).Children(func() {
+		ui.Column(c).FillWidth().MaxWidth(720).Margin(0, ui.Auto).Gap(22).Children(func() {
+			section(c, t, p, "外观", func() {
+				a.themeColorRow(c, t, p)
+			})
 			a.accountSection(c, t, p)
 			section(c, t, p, "通用", func() {
 				const label = "启动时恢复上次打开的文件夹"
 				settingRow(c, t, p, label, "", "开启后，下次启动时回到最近浏览的网盘文件夹", func() {
-					if ui.Switch(c, &s.RestoreLastDir).Label(label).Changed() {
+					if lobechoice.Switch(c, &s.RestoreLastDir, lobechoice.SwitchProps{}).Label(label).Changed() {
 						if !s.RestoreLastDir {
 							s.LastDir = nil
 						}
@@ -96,11 +105,42 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme, p *palette) {
 	})
 }
 
-// section is a group of settings under its title: a rounded gray panel,
-// its rows parted by lines inset from its edges, as System Settings'.
+func (a *App) themeColorRow(c *ui.Context, t *ui.Theme, p *palette) {
+	selected := micaThemeIndex(a.settings.ThemeColor)
+	current := &micaThemes[selected]
+	settingRow(c, t, p, "主题配色", "", "当前："+current.name+" · 浅色和深色跟随系统", func() {
+		swatches := ui.SegmentedBase(c, &selected, len(micaThemes))
+		swatches.Track.Label("主题配色").Gap(4).Shrink(0).Children(func() {
+			for i, option := range micaThemes {
+				color := option.config.Theme(t.Dark)
+				swatch := swatches.Segment(i).Label(option.name).Tooltip(option.name).Size(34, 34).Center().
+					Radius(7).Cursor(ui.CursorPointer)
+				if i == selected {
+					swatch.Background(p.Selected).Border(1, color.Accent)
+				} else if swatch.Hovered() {
+					swatch.Background(p.Hover)
+				}
+				swatch.Children(func() {
+					ui.Box(c).Size(20, 20).Radius(10).Background(color.Accent).Center().Children(func() {
+						if i == selected {
+							ui.Icon(c, lucide.Check()).FontSize(13).TextColor(color.AccentText)
+						}
+					})
+				})
+			}
+		})
+	})
+	if chosen := &micaThemes[selected]; chosen != current {
+		a.settings.ThemeColor = chosen.id
+		a.saveSettings()
+		c.Invalidate()
+	}
+}
+
+// section groups related settings inside a bordered panel.
 func section(c *ui.Context, t *ui.Theme, p *palette, title string, rows func()) {
 	ui.Column(c).Gap(8).Transition(rowEnter).Children(func() {
-		ui.Text(c, title).FontSize(13).FontWeight(600).PaddingX(6)
+		ui.Text(c, title).FontSize(15).FontWeight(600).PaddingX(2)
 		group(c, p).PaddingX(12).Dividers(1, p.Hairline).Children(rows)
 	})
 }

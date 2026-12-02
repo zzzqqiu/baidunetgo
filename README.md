@@ -1,6 +1,8 @@
 # BaiduNetGo
 
-一个用纯 Go 写的百度网盘桌面客户端：界面由 [MyGo](https://github.com/egoist/mygo) 的原生 `ui` 包在 GPU 上绘制（没有 WebView、没有 cgo），网盘能力来自把 [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) 当作库使用。外观照 macOS 原生应用来做：侧边栏透出窗口材质、彩色图标块、条纹列表、圆角分组。
+一个用纯 Go 写的百度网盘桌面客户端。界面由 [MyGo](https://github.com/egoist/mygo) 原生绘制，使用 [Lobe MyGo](https://github.com/lobehub/lobe-mygo) 的按钮、搜索框、开关和进度条。Mica 风格覆盖标题栏、侧边栏与内容面板，浅色和深色跟随系统。支持原生窗口材质时使用系统效果，其余环境使用配套的色调背景。网盘功能由 [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) 提供。
+
+在「设置 → 外观」可以切换云海蓝、青岚绿、暮云紫、晚霞橙和玫瑰粉。选中的配色立即应用，并在下次打开时恢复。[查看暮云紫示例](docs/screenshots/theme-violet.png)
 
 ![网格浏览](docs/screenshots/grid.png)
 

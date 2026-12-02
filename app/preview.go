@@ -396,9 +396,10 @@ func previewScrim(t *ui.Theme) ui.Color {
 // previewBar is the file's name and actions above it.
 func (a *App) previewBar(c *ui.Context, t *ui.Theme, p *palette, pv *previewState) {
 	bar := c.TitleBar()
-	white := ui.Hex("#ecece8")
+	previewTheme := micaThemeFor(a.settings.ThemeColor)
+	white := previewTheme.config.Theme(true).Text
 	ui.Row(c).Height(barHeight(c)).PaddingStart(max(bar.Left, 0) + 20).PaddingEnd(bar.Right + 8).
-		Gap(12).AlignItems(ui.Center).TextColor(white).DragWindow().
+		Gap(12).AlignItems(ui.Center).Background(previewTheme.dark.Sidebar).TextColor(white).DragWindow().
 		Transition(ui.ElementTransition{Animation: &motionPanel, Enter: &ui.Motion{Y: -12, Opacity: 0}}).Children(func() {
 		lk := pv.kind.look(p)
 		ui.Icon(c, icon(lk.icon)).FontSize(18).TextColor(ui.RGBA(236, 236, 232, 0.6))

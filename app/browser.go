@@ -12,7 +12,7 @@ import (
 	"github.com/pengstem/baidunetgo/internal/baidu"
 )
 
-const rowHeight = 28
+const rowHeight = 32
 
 // A folder's files come in one after another from the top as it first
 // shows, each popping up from a little below and a little smaller: the
@@ -175,10 +175,12 @@ func (a *App) fileList(c *ui.Context, t *ui.Theme, p *palette, l *listing) {
 		case draft:
 			r.Background(t.Background.Mix(t.Accent, 0.08))
 		case row.Emphasized():
-			r.Background(t.Accent).TextColor(t.AccentText)
-			muted = t.AccentText.Alpha(0.8)
+			r.Background(p.Selected)
+			r.Draw(func(pt *ui.Painter, b ui.Rect) {
+				pt.Fill(ui.Rect{X: b.X + 2, Y: b.Y + (b.H-14)/2, W: 3, H: 14}, t.Accent, 1.5)
+			})
 		case row.Selected():
-			r.Background(t.Background.Mix(t.Text, 0.09))
+			r.Background(t.Background.Mix(t.Accent, 0.09))
 		case r.Hovered():
 			r.Background(t.Background.Mix(t.Text, 0.05))
 		case row.Index%2 == 1:
@@ -312,14 +314,18 @@ func (a *App) fileGrid(c *ui.Context, t *ui.Theme, p *palette, l *listing) {
 			l.draftAt = tile.Bounds()
 		}
 		passing, _ := a.passing(tile, f, t, now)
-		fill := t.Background
+		fill := p.Group
 		switch {
 		case passing:
 			fill = ui.Transparent
 		case l.sel.Has(f.FsID):
-			fill = t.Background.Mix(t.Accent, 0.16)
+			fill = p.Selected
+			tile.Border(1, t.Accent)
 		case tile.Hovered():
-			fill = t.Background.Mix(t.Text, 0.05)
+			fill = p.Group.Mix(t.Accent, 0.05)
+		}
+		if !passing && !l.sel.Has(f.FsID) {
+			tile.Border(1, p.Hairline)
 		}
 		tile.Background(tile.AnimateColor("fill", fill, motionHover))
 		in := entering(tile, l, i, now, tileStagger)
@@ -728,7 +734,7 @@ func (a *App) filesToolbar(c *ui.Context, t *ui.Theme, p *palette, dir string) {
 		}
 	})
 	a.breadcrumbs(c, t, p, dir)
-	a.searchField(c, t, p)
+	a.searchField(c)
 	if a.gridView {
 		a.sortMenu(c, t, p)
 	}

@@ -1,7 +1,5 @@
-// Command appicon draws the app icon, resources/icon.png: a white cloud
-// with a download arrow on a blue squircle, laid out on macOS's icon grid
-// (an 824 px body in a 1024 px canvas, with its shadow). Run it from the
-// repository root after changing the drawing.
+// Command appicon draws the layered cloud mark used by the app and its
+// installers. Run it from the repository root to refresh resources/icon.png.
 package main
 
 import (
@@ -20,7 +18,7 @@ const (
 )
 
 // Colors of the squircle from top to bottom, around the app's accent.
-var top, bottom = rgb(0x4d, 0xb2, 0xff), rgb(0x00, 0x5e, 0xe0)
+var top, bottom = rgb(0x42, 0xb4, 0xe8), rgb(0x13, 0x54, 0xbd)
 
 type vec struct{ r, g, b float64 }
 
@@ -50,18 +48,14 @@ func capsule(x, y, ax, ay, bx, by, r float64) float64 {
 	return math.Hypot(px-dx*t, py-dy*t) - r
 }
 
-// cloud is the distance to the cloud, which sits a little below the
-// middle so that it looks centered.
+// cloud joins the three lobes with a flat base.
 func cloud(x, y float64) float64 {
-	y -= 30
-	// Two lobes resting on the base line y = 680, a flat bottom between
-	// their centers, and a big lobe on top, filleted into them.
 	base := min(
-		circle(x, y, 352, 560, 120),
-		circle(x, y, 668, 540, 140),
-		box(x, y, 510, 620, 158, 60, 0),
+		circle(x, y, 346, 571, 110),
+		circle(x, y, 647, 552, 129),
+		box(x, y, 496.5, 614, 150.5, 67, 0),
 	)
-	return smin(base, circle(x, y, 500, 455, 180), 24)
+	return smin(base, circle(x, y, 470, 477, 155), 24)
 }
 
 // smin joins two shapes with a fillet k px wide.
@@ -70,14 +64,12 @@ func smin(a, b, k float64) float64 {
 	return math.Min(a, b) - h*h*k/4
 }
 
-// arrow is the distance to the download arrow cut out of the cloud.
-func arrow(x, y float64) float64 {
-	y -= 30
-	const w = 30
+// storageLines are the two strokes marking the contents of the cloud.
+func storageLines(x, y float64) float64 {
+	const r = 16
 	return min(
-		capsule(x, y, 512, 410, 512, 590, w),
-		capsule(x, y, 512, 600, 432, 520, w),
-		capsule(x, y, 512, 600, 592, 520, w),
+		capsule(x, y, 390, 550, 539, 550, r),
+		capsule(x, y, 390, 606, 495, 606, r),
 	)
 }
 
@@ -101,22 +93,25 @@ func sample(x, y float64) [4]float64 {
 	if a := 0.38 * (1 - smoothstep(-24, 36, squircle(x, y-14))); a > 0 {
 		over(&p, vec{}, a)
 	}
-	if squircle(x, y) > 0 {
+	d := squircle(x, y)
+	if d > 0 {
 		return p
 	}
-	bg := mix(top, bottom, smoothstep(100, 924, y))
+	bg := mix(top, bottom, smoothstep(220, 1320, y+0.56*x))
 	over(&p, bg, 1)
-	// A faint shine on the upper half.
-	over(&p, vec{1, 1, 1}, 0.10*(1-smoothstep(100, 560, y)))
-	// The cloud's shadow on the body.
-	if a := 0.22 * (1 - smoothstep(-10, 40, cloud(x, y-16))); a > 0 {
-		over(&p, rgb(0x00, 0x2a, 0x80), a)
+	// A narrow highlight along the upper edge of the tile.
+	over(&p, vec{1, 1, 1}, 0.26*smoothstep(-6, 0, d)*(1-smoothstep(200, 740, y)))
+	// The offset cloud gives the mark depth without weakening its silhouette.
+	if cloud((x-588)/0.84+496, (y-436)/0.84+520) <= 0 {
+		over(&p, mix(rgb(0xb5, 0xf4, 0xff), rgb(0x5c, 0xc4, 0xf4), smoothstep(260, 600, y)), 1)
+	}
+	if a := 0.24 * (1 - smoothstep(-12, 33, cloud(x, y-15))); a > 0 {
+		over(&p, rgb(0x04, 0x33, 0x84), a)
 	}
 	if cloud(x, y) <= 0 {
-		if arrow(x, y) <= 0 {
-			over(&p, mix(rgb(0x2a, 0x9a, 0xff), rgb(0x00, 0x62, 0xe6), smoothstep(380, 640, y)), 1)
-		} else {
-			over(&p, mix(vec{1, 1, 1}, rgb(0xe4, 0xf0, 0xff), smoothstep(280, 720, y)), 1)
+		over(&p, mix(vec{1, 1, 1}, rgb(0xd9, 0xed, 0xff), smoothstep(410, 730, y)), 1)
+		if storageLines(x, y) <= 0 {
+			over(&p, rgb(0x27, 0x7e, 0xc5), 1)
 		}
 	}
 	return p

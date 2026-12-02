@@ -6,6 +6,8 @@ import (
 	"path"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/field"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 
 	"github.com/pengstem/baidunetgo/internal/baidu"
 )
@@ -150,29 +152,19 @@ func highlight(name, q string, t *ui.Theme) []ui.Span {
 
 // searchWidth and searchFolded are how wide the search field is closed,
 // in a wide title bar and folded into a button.
-const searchWidth, searchFolded = 170, 28
+const searchWidth, searchFolded = 170, 38
 
 // searchField searches the netdisk for what is typed, growing as it takes
-// the focus. It is built of a bare text input, not ui.SearchField, so that
-// Cmd-F can put the cursor in it.
+// the focus. Its input is bound so Cmd-F can select the previous query.
 
-func (a *App) searchField(c *ui.Context, t *ui.Theme, p *palette) {
-	f := ui.Row(c.Key("search")).Height(28).Radius(14).PaddingStart(9).PaddingEnd(5).Gap(5).AlignItems(ui.Center).Background(p.Control)
+func (a *App) searchField(c *ui.Context) {
+	f := ui.Column(c.Key("search")).Shrink(0)
 	var in ui.Element
 	f.Children(func() {
-		ui.Icon(c, icon("search")).FontSize(13).TextColor(t.TextMuted)
-		in = ui.TextInputBase(c, &a.query).Bind(&a.searchInput).Label("搜索网盘").Placeholder("搜索").Grow(1).MinWidth(0)
-		if a.query != "" {
-			x := ui.ButtonBase(c).Label("清除").Size(16, 16).Radius(8).Center().Background(t.TextMuted.Alpha(0.5)).TextColor(t.Background)
-			x.Children(func() { ui.Icon(c, icon("x")).FontSize(10) })
-			if x.Clicked() {
-				a.query = ""
-				in.Focus()
-			}
-		}
+		in = field.SearchBar(c, &a.query, field.SearchBarProps{Placeholder: "搜索", Size: theme.Small}).
+			Bind(&a.searchInput).Label("搜索网盘").MinWidth(0)
 	})
-	// In a narrow title bar it folds into a round button, as Finder's
-	// does, which opens it, leaving the room to the path.
+	// Keep the search icon visible when the toolbar folds.
 	w := float32(searchWidth)
 	a.searchOpen = in.Focused() || a.query != ""
 	if a.searchOpen {
@@ -180,9 +172,6 @@ func (a *App) searchField(c *ui.Context, t *ui.Theme, p *palette) {
 	} else if a.compact {
 		w = searchFolded
 		f.Tooltip("搜索")
-		if f.Hovered() {
-			f.Background(t.SurfaceHover)
-		}
 		if f.Clicked() {
 			in.Focus()
 		}

@@ -5,6 +5,7 @@ go 1.27.3
 require (
 	github.com/egoist/mygo v0.11.1
 	github.com/klippa-app/go-pdfium v1.21.3
+	github.com/lobehub/lobe-mygo v0.0.0-20261116124832-d88b4ad7f238
 	github.com/qjfoidnh/BaiduPCS-Go v0.0.0-20260909034501-1b9131817aaf
 	github.com/qjfoidnh/baidu-tools v1.2.0
 	golang.org/x/text v0.43.0

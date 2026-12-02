@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/pengstem/baidunetgo/app"
+	"github.com/pengstem/baidunetgo/resources"
 )
 
 func main() {
@@ -46,17 +47,18 @@ func main() {
 			MinWidth:  780,
 			MinHeight: 540,
 			StateKey:  "main",
-			// A native window: the traffic lights inset over the sidebar,
-			// which shows the window's translucent material (macOS,
-			// Windows 11) where it draws no background.
+			// Let the desktop material show through the title bar and sidebar.
 			// macOS takes the traffic lights' place rather than the
 			// height: 16 + 2×18 makes them a 52 DIP bar, centered in it.
 			TitleBarStyle:        mygo.TitleBarHiddenInset,
 			TrafficLightPosition: &mygo.Point{X: 20, Y: 18},
 			TitleBarHeight:       52,
-			Vibrancy:             mygo.VibrancySidebar,
+			Vibrancy:             mygo.VibrancyMica,
 			Content:              ui.View(a.View),
 		})
+		if err := win.SetIcon(resources.IconPNG); err != nil {
+			log.Printf("set window icon: %v", err)
+		}
 		a.Attach(win)
 		mygo.App.OnSecondInstance(func([]string, string) {
 			if win.IsMinimized() {

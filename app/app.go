@@ -93,8 +93,6 @@ type App struct {
 	toolsFolded bool
 	searchOpen  bool
 	profileOpen bool
-	navAt       string // the sidebar page shown, to notice a change
-	navRun      uint64 // counts changes, to replay the icon's gesture
 
 	queueMu sync.Mutex
 	queued  []func()
@@ -220,12 +218,12 @@ func (a *App) View(c *ui.Context) {
 		c.Invalidate()
 	}
 	c.SetMenuPresentation(ui.PopoverMenus)
-	t, p := applyTheme(c)
+	t, p := micaThemeFor(a.settings.ThemeColor).apply(c)
+	micaBackdrop(c, t, p)
 	switch a.phase {
 	case phaseBooting:
 		// Reading the saved session takes a moment: show the bare window,
 		// not a wait, until the netdisk or the sign-in screen comes in.
-		ui.Box(c).Fill().Background(t.Background)
 	case phaseLogin:
 		a.loginView(c, t, p)
 	default:

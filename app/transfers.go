@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/feedback"
 
 	"github.com/pengstem/baidunetgo/internal/baidu"
 	"github.com/pengstem/baidunetgo/internal/transfer"
@@ -287,13 +288,11 @@ func (a *App) transfersPage(c *ui.Context, t *ui.Theme, p *palette) {
 	})
 }
 
-// speedCard is what the transfers do together, as Pulse's power card: the
-// speed in large figures, the tasks and connections beside it, and the
-// last two minutes of speed in dots.
+// speedCard summarizes active transfers and shows two minutes of speed history.
 func (a *App) speedCard(c *ui.Context, t *ui.Theme, p *palette) {
 	down, up, queued, speed := a.transferCounts()
 	cfg := a.transferConfig()
-	green := navItems[1].tile
+	green := t.Success
 	group(c, p).Margin(4, 20, 8).Padding(16, 18).Gap(12).Transition(popIn).Children(func() {
 		ui.Row(c).Gap(36).AlignItems(ui.End).Children(func() {
 			ui.Column(c).Gap(2).Children(func() {
@@ -363,8 +362,7 @@ func dotChart(pt *ui.Painter, r ui.Rect, values []float64, color ui.Color) {
 	}
 }
 
-// transferRow is one task, as the rows of Pulse's lists of apps: its name
-// and how it goes on a line, a slim bar of its progress under them.
+// transferRow shows the task, its status and its progress.
 func (a *App) transferRow(c *ui.Context, t *ui.Theme, p *palette, task transfer.Task, i int) {
 	col := ui.Column(c.Key(task.ID)).Padding(8, 10).Gap(6).Radius(8)
 	if col.Hovered() {
@@ -408,13 +406,7 @@ func (a *App) transferRow(c *ui.Context, t *ui.Theme, p *palette, task transfer.
 				fill = t.Success
 			}
 			ui.Row(c).Gap(10).AlignItems(ui.Center).PaddingStart(26).Children(func() {
-				bar := ui.Box(c).Grow(1).Height(5).Radius(3).Background(p.Control)
-				shown := bar.AnimateTo("p", frac, motionPanel)
-				bar.Draw(func(pt *ui.Painter, r ui.Rect) {
-					if w := r.W * shown; w > 0 {
-						pt.Fill(ui.Rect{X: r.X, Y: r.Y, W: max(w, r.H), H: r.H}, fill, r.H/2)
-					}
-				})
+				feedback.Progress(c, frac*100, feedback.ProgressProps{Color: fill}).Grow(1).Basis(0).MinWidth(0)
 				figure(c, itoa(int(frac*100))+"%").Width(34).FontSize(11).TextAlign(ui.End).TextColor(t.TextMuted)
 			})
 		}

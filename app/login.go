@@ -6,9 +6,13 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/action"
+	"github.com/lobehub/lobe-mygo/pkg/field"
+	"github.com/lobehub/lobe-mygo/pkg/theme"
 
 	"github.com/pengstem/baidunetgo/internal/baidu"
 	"github.com/pengstem/baidunetgo/internal/migrate"
+	"github.com/pengstem/baidunetgo/resources"
 )
 
 // loginState is the sign-in screen.
@@ -124,16 +128,17 @@ func (a *App) loginView(c *ui.Context, t *ui.Theme, p *palette) {
 		l.qr, l.qrLoading = nil, false
 	}
 
-	root := ui.Box(c).Fill().Background(t.Background).Clip()
+	root := ui.Box(c).Fill().Clip()
 	root.Children(func() {
 		// The top drags the window.
 		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(barHeight(c)).DragWindow()
 
 		ui.Column(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().Children(func() {
-			ui.Column(c).Key("login").Width(324).Gap(20).AlignItems(ui.Center).Transition(popIn).Children(func() {
-				ui.Column(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					logoMark(c, t, p, 56).Margin(0, 0, 6)
-					ui.Text(c, "登录百度网盘").FontSize(20).FontWeight(700)
+			group(c, p).Key("login").Width(392).Radius(12).Padding(24).Gap(18).AlignItems(ui.Center).
+				Shadow(0, 8, 24, -6, p.Shadow).Transition(popIn).Children(func() {
+				ui.Column(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					logoMark(c, 52).Margin(0, 0, 5)
+					ui.Text(c, "登录百度网盘").FontSize(23).FontWeight(650)
 					ui.Text(c, "用百度网盘 App 扫一扫，或粘贴 Cookie").FontSize(12).TextColor(t.TextMuted)
 				})
 				if l.tab == 0 {
@@ -159,12 +164,8 @@ func (a *App) loginLinks(c *ui.Context, t *ui.Theme, p *palette) {
 		l.others = migrate.Find()
 	}
 	link := func(label string) bool {
-		b := ui.ButtonBase(c).Label(label).Height(24).PaddingX(4).Radius(3).TextColor(t.Accent).Disabled(l.busy)
-		if b.Hovered() {
-			b.TextColor(t.AccentHover)
-		}
-		b.Children(func() { ui.Text(c, label).FontSize(12) })
-		return b.Clicked()
+		return action.Button(c, label, action.ButtonProps{Variant: action.Link, Size: theme.Small}).
+			Label(label).Disabled(l.busy).Clicked()
 	}
 	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 		if len(l.others) > 0 {
@@ -221,7 +222,8 @@ func (a *App) qrPanel(c *ui.Context, t *ui.Theme, p *palette) {
 func (a *App) qrOverlay(c *ui.Context, t *ui.Theme, p *palette) {
 	l := &a.login
 	var ic, label string
-	color := lightTheme.Success
+	light := micaThemeFor(a.settings.ThemeColor).config.Theme(false)
+	color := light.Success
 	switch {
 	case l.busy:
 		ic, label = "loader-circle", "登录中"
@@ -235,33 +237,27 @@ func (a *App) qrOverlay(c *ui.Context, t *ui.Theme, p *palette) {
 	ui.Column(c).Key(label).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().Gap(8).
 		Transition(popIn).Children(func() {
 		if label == "刷新二维码" {
-			btn := ui.ButtonBase(c).Label(label).Height(28).PaddingX(12).Radius(7).Gap(6).AlignItems(ui.Center).
-				Background(lightTheme.Accent).TextColor(lightTheme.AccentText)
-			if btn.Hovered() {
-				btn.Background(lightTheme.AccentHover)
-			}
-			btn.Children(func() {
-				ui.Icon(c, icon(ic)).FontSize(14)
-				ui.Text(c, label).FontWeight(500)
+			ui.Themed(c, light).Children(func() {
+				if pill(c, light, p, ic, label, true).Clicked() {
+					a.startQR()
+				}
 			})
-			if btn.Clicked() {
-				a.startQR()
-			}
 			return
 		}
 		i := ui.Icon(c, icon(ic)).FontSize(28).TextColor(color)
 		if ic == "loader-circle" {
 			i.Rotate(i.Loop("spin", 900*time.Millisecond, ui.Linear) * 360)
 		}
-		ui.Text(c, label).FontWeight(500).TextColor(lightTheme.Text)
+		ui.Text(c, label).FontWeight(500).TextColor(light.Text)
 	})
 }
 
 func (a *App) cookiePanel(c *ui.Context, t *ui.Theme, p *palette) {
 	l := &a.login
 	ui.Text(c, "粘贴 pan.baidu.com 的 Cookie，或 BDUSS 与 STOKEN").TextColor(t.TextMuted)
-	in := ui.TextArea(c, &l.cookie).Placeholder("BDUSS=…; STOKEN=…").Lines(4, 6).Font("monospace").
-		FontSize(12).Label("Cookie")
+	in := field.TextArea(c, &l.cookie, field.TextAreaProps{
+		Placeholder: "BDUSS=…; STOKEN=…", MinRows: 4, MaxRows: 6, Invalid: l.err != "",
+	}).Font("monospace").FontSize(12).Label("Cookie")
 	if l.err != "" {
 		in.Error(l.err)
 		ui.Text(c, l.err).TextColor(t.Danger).Transition(rowEnter)
@@ -290,26 +286,8 @@ func (a *App) migrateNow(accs []migrate.Account) {
 	}
 }
 
-// logoMark is the app's mark, as an app icon: four blocks on a tile of
-// the accent color, the last one still coming, as the downloads fetch
-// theirs.
-func logoMark(c *ui.Context, t *ui.Theme, p *palette, size float32) ui.Element {
-	cell := size * 0.22
-	gap := size * 0.08
-	top, bottom := ui.Hex("#3d9bff"), ui.Hex("#0062e0")
-	return ui.Box(c).Size(size, size).Draw(func(pt *ui.Painter, r ui.Rect) {
-		pt.Shadow(r, size*0.24, 0, size*0.04, size*0.12, 0, p.Shadow)
-		pt.FillGradient(r, ui.LinearGradient{From: top, To: bottom, Angle: 180}, size*0.24)
-		x0 := r.X + (r.W-2*cell-gap)/2
-		y0 := r.Y + (r.H-2*cell-gap)/2
-		for i := range 4 {
-			color := ui.Hex("#ffffff")
-			if i == 3 {
-				color = color.Alpha(0.5)
-			}
-			x := x0 + float32(i%2)*(cell+gap)
-			y := y0 + float32(i/2)*(cell+gap)
-			pt.Fill(ui.Rect{X: x, Y: y, W: cell, H: cell}, color, size*0.04)
-		}
-	})
+var cloudMark, _ = ui.DecodeBitmap(resources.IconPNG)
+
+func logoMark(c *ui.Context, size float32) ui.Element {
+	return ui.Image(c, cloudMark).Size(size, size).Fit(ui.Contain)
 }

@@ -4,22 +4,23 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/lobehub/lobe-mygo/pkg/layout"
+	"github.com/lobehub/lobe-mygo/pkg/lucide"
 )
 
-// navItem is a page of the sidebar, its icon on a tile of its color.
 type navItem struct {
 	path, label string
-	tile        ui.Color
+	glyph       func() *ui.SVG
 }
 
 // navItems are the sidebar's pages; those from navSplit on sit under the
 // title navSection.
 var navItems = []navItem{
-	{"/files", "我的文件", ui.Hex("#2f7cf6")},
-	{"/transfers", "传输", ui.Hex("#34c759")},
-	{"/shares", "分享", ui.Hex("#ff9500")},
-	{"/offline", "离线下载", ui.Hex("#30b0c7")},
-	{"/recycle", "回收站", ui.Hex("#8e8e93")},
+	{"/files", "我的文件", lucide.FolderOpen},
+	{"/transfers", "传输", lucide.ArrowDownUp},
+	{"/shares", "分享", lucide.Link2},
+	{"/offline", "离线下载", lucide.CloudDownload},
+	{"/recycle", "回收站", lucide.Trash2},
 }
 
 const (
@@ -27,9 +28,9 @@ const (
 	navSection = "网盘"
 
 	sidebarWidth = 216
-	navRowHeight = 28
-	navGap       = 2
-	navHeader    = 30 // a section's title over its rows
+	navRowHeight = 36
+	navGap       = 3
+	navHeader    = 32 // a section's title over its rows
 	titleBarMin  = 52
 	// compactBar is the title bar's width under which its choices fold
 	// into pop-up buttons.
@@ -55,10 +56,6 @@ func (a *App) shell(c *ui.Context, t *ui.Theme, p *palette) {
 	if !a.dlg.open && a.pv == nil && c.Shortcut(ui.Cmd, ui.KeyComma) && a.router.Path() != "/settings" {
 		a.router.Push("/settings")
 	}
-	vibrant := c.Vibrancy()
-	if vibrant {
-		c.Root().Background(ui.Transparent)
-	}
 	bar := c.TitleBar()
 	row := ui.Row(c).Fill().AlignItems(ui.Stretch)
 	row.Draw(func(p *ui.Painter, _ ui.Rect) { a.gpu = p.Accelerated() })
@@ -68,38 +65,38 @@ func (a *App) shell(c *ui.Context, t *ui.Theme, p *palette) {
 		w := sidebarWidth * shown
 		ui.Row(c).Width(w).Shrink(0).AlignItems(ui.Stretch).Clip().Children(func() {
 			side := ui.Column(c).Width(sidebarWidth).Shrink(0).Margin(0, 0, 0, w-sidebarWidth)
-			if !vibrant {
-				side.Background(p.Sidebar)
-			}
 			side.Children(func() { a.sidebar(c, t, p) })
 		})
-		ui.Column(c).Grow(1).MinWidth(0).Background(t.Background).Children(func() {
-			a.titleBar(c, t, p, 20+(1-shown)*(max(bar.Left, 0)+40))
-			a.router.View(c, func(r *ui.Route) {
-				switch {
-				case r.Match("/files/{path...}"):
-					dir := dirOfRoute(r.Path())
-					r.Title(dirLabel(dir))
-					a.filesPage(c, t, p, dir)
-				case r.Match("/transfers"):
-					r.Title("传输")
-					a.transfersPage(c, t, p)
-				case r.Match("/shares"):
-					r.Title("我的分享")
-					a.sharesPage(c, t, p)
-				case r.Match("/offline"):
-					r.Title("离线下载")
-					a.offlinePage(c, t, p)
-				case r.Match("/recycle"):
-					r.Title("回收站")
-					a.recyclePage(c, t, p)
-				case r.Match("/search"):
-					r.Title("搜索")
-					a.searchPage(c, t, p, a.router.Query("q"))
-				case r.Match("/settings"):
-					r.Title("设置")
-					a.settingsPage(c, t, p)
-				}
+		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+			a.titleBar(c, t, p, 14+(1-shown)*(max(bar.Left, 0)+40))
+			ui.Column(c).Grow(1).MinHeight(0).Margin(0, 10, 10, 10-8*shown).
+				Radius(10).Background(t.Background).Border(1, p.Hairline).Clip().Children(func() {
+				a.router.View(c, func(r *ui.Route) {
+					switch {
+					case r.Match("/files/{path...}"):
+						dir := dirOfRoute(r.Path())
+						r.Title(dirLabel(dir))
+						a.filesPage(c, t, p, dir)
+					case r.Match("/transfers"):
+						r.Title("传输")
+						a.transfersPage(c, t, p)
+					case r.Match("/shares"):
+						r.Title("我的分享")
+						a.sharesPage(c, t, p)
+					case r.Match("/offline"):
+						r.Title("离线下载")
+						a.offlinePage(c, t, p)
+					case r.Match("/recycle"):
+						r.Title("回收站")
+						a.recyclePage(c, t, p)
+					case r.Match("/search"):
+						r.Title("搜索")
+						a.searchPage(c, t, p, a.router.Query("q"))
+					case r.Match("/settings"):
+						r.Title("设置")
+						a.settingsPage(c, t, p)
+					}
+				})
 			})
 		})
 	})
@@ -107,12 +104,8 @@ func (a *App) shell(c *ui.Context, t *ui.Theme, p *palette) {
 	// Beside the window controls, at the sidebar's edge while it shows.
 	label := map[bool]string{true: "显示侧栏", false: "隐藏侧栏"}[a.sidebarCollapsed]
 	left := max(bar.Left, 0) + 4 + shown*(sidebarWidth-max(bar.Left, 0)-44)
-	toggle := ui.ButtonBase(c.Key("sidebar-toggle")).Absolute().Left(left).Top((barHeight(c)-28)/2).
-		Size(32, 28).Radius(6).Center().TextColor(t.TextMuted).Label(label).Tooltip(label)
-	if toggle.Hovered() {
-		toggle.Background(p.Hover).TextColor(t.Text)
-	}
-	toggle.Children(func() { ui.Icon(c, icon("panel-left")).FontSize(16) })
+	toggle := iconButton(c.Key("sidebar-toggle"), t, p, "panel-left", label).
+		Absolute().Left(left).Top((barHeight(c) - 28) / 2).Width(32)
 	if toggle.Clicked() {
 		a.sidebarCollapsed = !a.sidebarCollapsed
 	}
@@ -130,22 +123,14 @@ func (a *App) section() string {
 }
 
 func (a *App) sidebar(c *ui.Context, t *ui.Theme, p *palette) {
-	if s := a.section(); s != a.navAt {
-		if a.navAt != "" {
-			a.navRun++ // the new page's icon makes its gesture
-		}
-		a.navAt = s
-	}
 	ui.Box(c).Height(barHeight(c)).Shrink(0).DragWindow()
+	ui.Row(c).Padding(2, 12, 12).Gap(6).AlignItems(ui.Center).Children(func() {
+		logoMark(c, 36).Shrink(0)
+		ui.Text(c, "BaiduNetGo").FontSize(16).FontWeight(650).SingleLine()
+	})
 	ui.Scroll(c).Grow(1).Padding(0, 10).Children(func() { a.nav(c, t, p) })
+	layout.Divider(c, layout.DividerProps{}).Margin(0, 12)
 	a.profile(c, t, p)
-}
-
-// navKey keys a sidebar icon so that a new gesture starts afresh.
-type navKey struct {
-	path string
-	run  uint64
-	on   bool
 }
 
 // navY is where the row of item i starts in the sidebar's list.
@@ -157,8 +142,7 @@ func navY(i int) float32 {
 	return y
 }
 
-// nav builds the sidebar's pages over a backdrop of the accent color that
-// glides to the one chosen.
+// nav paints the selection indicator beneath the interactive rows.
 func (a *App) nav(c *ui.Context, t *ui.Theme, p *palette) {
 	chosen := -1
 	for i, it := range navItems {
@@ -171,9 +155,9 @@ func (a *App) nav(c *ui.Context, t *ui.Theme, p *palette) {
 	// element would cover them.
 	y := list.AnimateTo("y", navY(max(chosen, 0)), motionPanel)
 	shown := list.AnimateTo("shown", map[bool]float32{true: 1, false: 0}[chosen >= 0], motionHover)
-	fill := t.Accent
 	list.Draw(func(pt *ui.Painter, r ui.Rect) {
-		pt.Fill(ui.Rect{X: r.X, Y: r.Y + y, W: r.W, H: navRowHeight}, fill.Alpha(shown), 6)
+		pt.Fill(ui.Rect{X: r.X, Y: r.Y + y, W: r.W, H: navRowHeight}, p.Selected.Alpha(shown), 6)
+		pt.Fill(ui.Rect{X: r.X + 3, Y: r.Y + y + (navRowHeight-16)/2, W: 3, H: 16}, t.Accent.Alpha(shown), 1.5)
 	})
 	list.Children(func() {
 		for i, it := range navItems {
@@ -187,28 +171,22 @@ func (a *App) nav(c *ui.Context, t *ui.Theme, p *palette) {
 }
 
 func (a *App) navRow(c *ui.Context, t *ui.Theme, p *palette, it navItem, on bool) ui.Element {
-	row := ui.ButtonBase(c).Label(it.label).Height(navRowHeight).Radius(6).PaddingX(6).Gap(8).Justify(ui.Start).
+	row := ui.ButtonBase(c).Label(it.label).Height(navRowHeight).Radius(6).PaddingX(12).Gap(10).Justify(ui.Start).
 		AlignItems(ui.Center)
-	text, value := t.Text, t.TextMuted
+	glyph := t.TextMuted
 	if on {
-		text, value = t.AccentText, t.AccentText.Alpha(0.85)
+		glyph = t.Accent
 	} else if row.Hovered() {
 		row.Background(p.Hover)
 	}
-	row.TextColor(row.AnimateColor("fg", text, motionHover))
 	row.Children(func() {
-		tile := ui.Box(c.Key(navKey{it.path, a.navRun, on})).Size(20, 20).Radius(5).Background(it.tile)
-		ms := float32(navIconRun.Milliseconds())
-		if on && a.navRun > 0 {
-			ms = tile.Keyframes("gesture", []ui.Keyframe{{At: 0, Value: 0}, {At: navIconRun, Value: ms}})
+		ui.Icon(c, it.glyph()).FontSize(17).TextColor(row.AnimateColor("glyph", glyph, motionHover)).Shrink(0)
+		label := ui.Text(c, it.label).SingleLine().Grow(1)
+		if on {
+			label.FontWeight(600)
 		}
-		white := ui.Hex("#ffffff")
-		tile.Draw(func(pt *ui.Painter, r ui.Rect) {
-			navGlyph(pt, ui.Rect{X: r.X + 3, Y: r.Y + 3, W: r.W - 6, H: r.H - 6}, it.path, ms, white)
-		})
-		ui.Text(c, it.label).SingleLine().Grow(1)
 		if v := a.navValue(it.path); v != "" {
-			figure(c, v).FontSize(11).TextColor(row.AnimateColor("value", value, motionHover)).
+			figure(c, v).FontSize(11).TextColor(t.TextMuted).
 				ContentTransition(ui.ContentTransition{Numeric: true})
 		}
 	})
@@ -218,8 +196,7 @@ func (a *App) navRow(c *ui.Context, t *ui.Theme, p *palette, it navItem, on bool
 	return row
 }
 
-// navValue is the figure a sidebar page shows at its end, as Pulse's
-// show each meter's reading: what the page holds or does now.
+// navValue summarizes the contents or activity of a sidebar page.
 func (a *App) navValue(page string) string {
 	switch page {
 	case "/files":
@@ -285,7 +262,7 @@ func (a *App) titleBar(c *ui.Context, t *ui.Theme, p *palette, left float32) {
 		case "/offline":
 			a.offlineToolbar(c, t, p)
 		case "/search":
-			a.searchField(c, t, p)
+			a.searchField(c)
 		}
 	})
 }

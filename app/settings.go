@@ -13,6 +13,7 @@ import (
 // settings are the user's choices, kept as JSON in the app's data
 // directory.
 type settings struct {
+	ThemeColor  string `json:"theme_color,omitempty"`
 	MPV         string `json:"mpv,omitempty"`          // mpv's path, found on its own when empty
 	DownloadDir string `json:"download_dir,omitempty"` // where downloads go, Downloads when empty
 	Threads     int    `json:"threads,omitempty"`      // connections per download

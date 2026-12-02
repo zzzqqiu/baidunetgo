@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/ui"
+	lobechoice "github.com/lobehub/lobe-mygo/pkg/choice"
 
 	"github.com/pengstem/baidunetgo/internal/remote"
 	"github.com/pengstem/baidunetgo/internal/tune"
@@ -132,7 +133,7 @@ func (a *App) tuneSection(c *ui.Context, t *ui.Theme, p *palette) {
 		})
 		auto := !s.Manual
 		settingRow(c, t, p, "自动优化传输", "", "", func() {
-			if ui.Switch(c, &auto).Label("自动优化传输").Changed() {
+			if lobechoice.Switch(c, &auto, lobechoice.SwitchProps{}).Label("自动优化传输").Changed() {
 				s.Manual = !auto
 				if !s.Manual {
 					s.Threads, s.Parallel, s.Upload = 0, 0, 0
