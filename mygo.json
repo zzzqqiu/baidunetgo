@@ -3,6 +3,7 @@
   "identifier": "com.pengstem.baidunetgo",
   "version": "0.10.0",
   "out": "build",
+  "icon": "resources/icon.png",
   "resourcesExclude": ["icon.go"],
   "macos": {
     "entitlements": "entitlements.plist"
