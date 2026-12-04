@@ -20,6 +20,7 @@ var navItems = []navItem{
 	{"/transfers", "传输", lucide.ArrowDownUp},
 	{"/shares", "分享", lucide.Link2},
 	{"/offline", "离线下载", lucide.CloudDownload},
+	{"/mount", "云盘挂载", lucide.HardDrive},
 	{"/recycle", "回收站", lucide.Trash2},
 }
 
@@ -86,6 +87,9 @@ func (a *App) shell(c *ui.Context, t *ui.Theme, p *palette) {
 					case r.Match("/offline"):
 						r.Title("离线下载")
 						a.offlinePage(c, t, p)
+					case r.Match("/mount"):
+						r.Title("云盘挂载")
+						a.mountPage(c, t, p)
 					case r.Match("/recycle"):
 						r.Title("回收站")
 						a.recyclePage(c, t, p)
@@ -250,7 +254,7 @@ func (a *App) titleBar(c *ui.Context, t *ui.Theme, p *palette, left float32) {
 				a.router.Back()
 			}
 		}
-		pageTitle(c, t, a.router.Title(), a.subtitle())
+		pageTitle(c, t, a.router.Title(), a.subtitle(t))
 		ui.Spacer(c)
 		switch a.section() {
 		case "/recycle":
@@ -268,7 +272,7 @@ func (a *App) titleBar(c *ui.Context, t *ui.Theme, p *palette, left float32) {
 }
 
 // subtitle is the line under a page's title: what it holds.
-func (a *App) subtitle() string {
+func (a *App) subtitle(t *ui.Theme) string {
 	switch a.section() {
 	case "/transfers":
 		down, up, queued, speed := a.transferCounts()
@@ -297,6 +301,12 @@ func (a *App) subtitle() string {
 		if a.offline.loaded {
 			return itoa(len(a.offline.items)) + " 个任务 · 网盘替你在云端下载"
 		}
+	case "/mount":
+		title, detail, _ := a.cloudMountStatus(t)
+		if detail != "" {
+			return title + " · " + detail
+		}
+		return title
 	case "/recycle":
 		if a.recycle.loaded {
 			return itoa(len(a.recycle.items)) + " 项 · 到期自动清除"

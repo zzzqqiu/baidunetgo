@@ -103,7 +103,9 @@ jobs:
           - { name: Linux, os: ubuntu-latest, platform: "linux/amd64,linux/arm64" }
           - { name: Windows, os: ubuntu-latest, platform: "windows/amd64,windows/arm64" }
           # Signing (ad hoc) and the disk image need macOS.
-          - { name: macOS, os: macos-latest, platform: "darwin/universal" }
+          # Use Intel's separate runner pool: universal builds include arm64,
+          # but do not need to occupy the constrained ARM64 hosted queue.
+          - { name: macOS, os: macos-15-intel, platform: "darwin/universal" }
     steps:
       - uses: actions/checkout@v7
         with:

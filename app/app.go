@@ -14,6 +14,7 @@ import (
 
 	"github.com/pengstem/baidunetgo/internal/auth"
 	"github.com/pengstem/baidunetgo/internal/baidu"
+	"github.com/pengstem/baidunetgo/internal/cloudmount"
 	"github.com/pengstem/baidunetgo/internal/stream"
 	"github.com/pengstem/baidunetgo/internal/transfer"
 )
@@ -64,6 +65,8 @@ type App struct {
 	found         searchState
 	xfer          *transfer.Manager
 	stream        *stream.Server
+	cloud         *cloudmount.Server
+	mount         cloudMountState
 	tuning        bool   // measuring download speeds
 	tuneErr       string // why the last measurement failed
 	tuneStage     string // what the measurement measures now
@@ -171,6 +174,7 @@ func (a *App) copyPicture(png []byte, msg string) { a.copyPNG, a.copied = png, m
 
 // Shutdown saves what must outlast the app, as it quits.
 func (a *App) Shutdown() {
+	a.stopCloudMount()
 	if a.sess != nil {
 		a.saveLastDir()
 		a.persist(a.sess.client)

@@ -101,6 +101,9 @@ func (a *App) settingsPage(c *ui.Context, t *ui.Theme, p *palette) {
 					}
 				})
 			})
+			section(c, t, p, "云盘挂载", func() {
+				a.mountRows(c, t, p)
+			})
 		})
 	})
 }

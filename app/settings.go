@@ -22,6 +22,8 @@ type settings struct {
 	PreviewMB   int    `json:"preview_mb,omitempty"`   // largest picture or text previewed, in MB
 	DownLimit   int    `json:"down_limit,omitempty"`   // MB/s all downloads together may take, 0 for any
 	UpLimit     int    `json:"up_limit,omitempty"`     // MB/s all uploads together may take, 0 for any
+	// MountEnabled connects the netdisk as a local drive after sign-in.
+	MountEnabled bool `json:"mount_enabled,omitempty"`
 	// Manual keeps Threads, Parallel and Upload as set; else they follow
 	// the membership and the last measurement, as the rest always does.
 	Manual bool `json:"manual_transfer,omitempty"`

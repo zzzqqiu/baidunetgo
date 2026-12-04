@@ -250,6 +250,7 @@ func (a *App) onSignedIn() {
 	a.clipCheck = true
 	a.startThumbs()
 	a.startTransfers()
+	a.startCloudMountIfNeeded()
 	if srv, err := stream.Start(a.sess.client, baidu.Expired); err == nil {
 		a.stream = srv
 	} else {
@@ -263,6 +264,7 @@ func (a *App) onSignedIn() {
 func (a *App) onSignedOut() {
 	a.login.stopQR()
 	a.stopThumbs()
+	a.stopCloudMount()
 	if a.stream != nil {
 		a.stream.Close()
 		a.stream = nil

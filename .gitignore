@@ -1,4 +1,5 @@
 /build/
 /.mygo/
+/.tools/
 mygo_windows_*.syso
 /baidunetgo
